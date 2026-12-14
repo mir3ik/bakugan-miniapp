@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bakupod — Bakugan Arena</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0c0f16;
+      --card: #151a26;
+      --card-2: #1c2333;
+      --border: #283248;
+      --text: #f3f6fc;
+      --muted: #8c98b2;
+      --accent: #ff4d4d;
+      --accent-2: #3b82f6;
+      --ok: #22c55e;
+      --warn: #eab308;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(12, 15, 22, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand { font-weight: 800; font-size: 17px; letter-spacing: 0.4px; }
+    .brand span { color: var(--accent); }
+    .status-pill {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--ok);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .container { padding: 14px; max-width: 720px; margin: 0 auto; }
+    .section-title { font-size: 15px; font-weight: 700; margin: 14px 0 8px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 8px; }
+    .col { flex: 1; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    button {
+      background: var(--accent-2);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary { background: var(--accent); width: 100%; padding: 12px; font-size: 14px; }
+    button.secondary { background: var(--card-2); border: 1px solid var(--border); color: var(--text); }
+    button.small { padding: 6px 9px; font-size: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .item-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .item-card img {
+      width: 100%;
+      height: 110px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #0b0e14;
+    }
+    .placeholder-img {
+      width: 100%;
+      height: 110px;
+      border-radius: 8px;
+      background: #0b0e14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+    }
+    .kiz-Green { border-color: #22c55e; color: #4ade80; }
+    .kiz-Red { border-color: #ef4444; color: #f87171; }
+    .kiz-Blue { border-color: #3b82f6; color: #60a5fa; }
+
+    .attr-Pyrus { color: #ff6b6b; }
+    .attr-Aquos { color: #38bdf8; }
+    .attr-Ventus { color: #4ade80; }
+    .attr-Subterra { color: #d97706; }
+    .attr-Haos { color: #fde047; }
+    .attr-Darkus { color: #c084fc; }
+
+    .battle-box {
+      background: linear-gradient(180deg, #1a2132 0%, #121722 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .score-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 17px;
+      font-weight: 800;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.28);
+      margin-bottom: 10px;
+    }
+    .g-big { font-size: 24px; font-weight: 900; color: var(--warn); }
+    .log-box {
+      font-size: 12px;
+      color: var(--muted);
+      background: #0b0e14;
+      border-radius: 10px;
+      padding: 8px 10px;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #10141e;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 30;
+    }
+    nav.bottom-nav button {
+      background: transparent;
+      border-radius: 0;
+      padding: 12px 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    nav.bottom-nav button.active {
+      color: var(--text);
+      border-top: 2px solid var(--accent);
+    }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid #475569;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">BAKU<span>POD</span> ARENA</div>
+    <div id="dbStatus" class="status-pill">Подключение...</div>
+  </header>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div class="container">
+    <!-- ВКЛАДКА 1: АРЕНА -->
+    <section id="tab-arena">
+      <div class="card">
+        <div class="section-title" style="margin-top:0">1. Выбор бойцов</div>
+        <div class="row">
+          <div class="col">
+            <label>Боец 1</label>
+            <select id="p1Select" onchange="resetDecksAndRender()"></select>
+          </div>
+          <div class="col">
+            <label>Боец 2</label>
+            <select id="p2Select" onchange="resetDecksAndRender()"></select>
+          </div>
+        </div>
+
+        <div id="deckSelectors" class="hidden">
+          <div class="section-title">2. Колоды на матч (3 бакугана, 3 ворот, 9 способностей, 3 киза: зелёный / красный / синий)</div>
+          <div id="p1DeckBox" class="card" style="background:var(--card-2)"></div>
+          <div id="p2DeckBox" class="card" style="background:var(--card-2)"></div>
+          <button class="primary" onclick="startMatch()">Начать матч</button>
+        </div>
+      </div>
+
+      <div id="matchArena" class="battle-box hidden">
+        <div class="score-bar">
+          <span id="p1ScoreLabel">Игрок 1: 0</span>
+          <span style="font-size:12px;color:var(--muted)">До 3 карт ворот</span>
+          <span id="p2ScoreLabel">Игрок 2: 0</span>
+        </div>
+
+        <label>Карта ворот раунда</label>
+        <select id="roundGateSelect" onchange="recalcBattle()"></select>
+
+        <div class="row">
+          <div class="col card" style="margin-bottom:8px">
+            <div style="font-weight:700;margin-bottom:6px" id="r1Title">Боец 1</div>
+            <label>Бакуган</label>
+            <select id="r1BakuganSelect" onchange="recalcBattle()"></select>
+            <label>Способность</label>
+            <select id="r1AbilitySelect" onchange="recalcBattle()"></select>
+            <label>Карта киза</label>
+            <select id="r1KizSelect" onchange="recalcBattle()"></select>
+            <div style="margin-top:6px">Итог G: <span id="r1TotalG" class="g-big">0</span></div>
+          </div>
+
+          <div class="col card" style="margin-bottom:8px">
+            <div style="font-weight:700;margin-bottom:6px" id="r2Title">Боец 2</div>
+            <label>Бакуган</label>
+            <select id="r2BakuganSelect" onchange="recalcBattle()"></select>
+            <label>Способность</label>
+            <select id="r2AbilitySelect" onchange="recalcBattle()"></select>
+            <label>Карта киза</label>
+            <select id="r2KizSelect" onchange="recalcBattle()"></select>
+            <div style="margin-top:6px">Итог G: <span id="r2TotalG" class="g-big">0</span></div>
+          </div>
+        </div>
+
+        <div id="roundPreview" class="log-box" style="margin-bottom:10px"></div>
+        <button class="primary" onclick="resolveRound()">Зафиксировать итог раунда</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0">Последние матчи</div>
+        <div id="matchesHistory" class="log-box">Загрузка...</div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 2: КОЛЛЕКЦИЯ -->
+    <section id="tab-collection" class="hidden">
+      <div class="card">
+        <div class="row">
+          <div class="col">
+            <label>Владелец</label>
+            <select id="filterOwner" onchange="renderCollection()">
+              <option value="all">Все игроки</option>
+            </select>
+          </div>
+          <div class="col">
+            <label>Стихия бакугана</label>
+            <select id="filterAttr" onchange="renderCollection()">
+              <option value="all">Все стихии</option>
+              <option value="Pyrus">Pyrus</option>
+              <option value="Aquos">Aquos</option>
+              <option value="Ventus">Ventus</option>
+              <option value="Subterra">Subterra</option>
+              <option value="Haos">Haos</option>
+              <option value="Darkus">Darkus</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Бакуганы</div>
+      <div id="colBakugans" class="grid-2"></div>
+
+      <div class="section-title">Карты ворот</div>
+      <div id="colGates" class="grid-2"></div>
+
+      <div class="section-title">Карты способностей</div>
+      <div id="colAbilities" class="grid-2"></div>
+
+      <div class="section-title">Карты киза</div>
+      <div id="colKiz" class="grid-2"></div>
+    </section>
+
+    <!-- ВКЛАДКА 3: ДОБАВИТЬ -->
+    <section id="tab-add" class="hidden">
+      <div class="card">
+        <div class="section-title" style="margin-top:0">Новый игрок</div>
+        <label>Имя бойца</label>
+        <input id="newPlayerName" placeholder="Например: Артём" />
+        <button onclick="addPlayer()">Добавить игрока</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0">Добавить бакугана</div>
+        <label>Владелец</label>
+        <select id="bakOwner"></select>
+        <label>Название</label>
+        <input id="bakName" placeholder="Pyrus Neo Dragonoid" />
+        <div class="row">
+          <div class="col">
+            <label>Стихия</label>
+            <select id="bakAttr">
+              <option value="Pyrus">Pyrus</option>
+              <option value="Aquos">Aquos</option>
+              <option value="Ventus">Ventus</option>
+              <option value="Subterra">Subterra</option>
+              <option value="Haos">Haos</option>
+              <option value="Darkus">Darkus</option>
+            </select>
+          </div>
+          <div class="col">
+            <label>Базовая G-сила</label>
+            <input id="bakG" type="number" value="500" />
+          </div>
+        </div>
+        <label>Фото с камеры / галереи</label>
+        <input id="bakFile" type="file" accept="image/*" />
+        <button class="primary" onclick="addBakugan()">Сохранить бакугана</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0">Добавить карту ворот</div>
+        <label>Владелец</label>
+        <select id="gateOwner"></select>
+        <label>Название карты ворот</label>
+        <input id="gateName" placeholder="Character Card" />
+        <div class="grid-2">
+          <div><label>Pyrus +G</label><input id="g_pyrus" type="number" value="100" /></div>
+          <div><label>Aquos +G</label><input id="g_aquos" type="number" value="100" /></div>
+          <div><label>Ventus +G</label><input id="g_ventus" type="number" value="100" /></div>
+          <div><label>Subterra +G</label><input id="g_subterra" type="number" value="100" /></div>
+          <div><label>Haos +G</label><input id="g_haos" type="number" value="100" /></div>
+          <div><label>Darkus +G</label><input id="g_darkus" type="number" value="100" /></div>
+        </div>
+        <label>Фото карты</label>
+        <input id="gateFile" type="file" accept="image/*" />
+        <button class="primary" onclick="addGateCard()">Сохранить карту ворот</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0">Добавить карту способности</div>
+        <label>Владелец</label>
+        <select id="abOwner"></select>
+        <label>Название способности</label>
+        <input id="abName" placeholder="Fire Tornado" />
+        <div class="row">
+          <div class="col">
+            <label>Шаблон эффекта</label>
+            <select id="abType" onchange="toggleAbilityFields()">
+              <option value="self_plus">+G своему бакугану</option>
+              <option value="enemy_minus">-G бакугану врага</option>
+              <option value="change_attribute">Сменить стихию своего бакугана</option>
+              <option value="cancel_gate">Отменить бонус карты ворот</option>
+              <option value="double_gate">Удвоить бонус карты ворот</option>
+            </select>
+          </div>
+          <div class="col" id="abValBox">
+            <label>Значение G</label>
+            <input id="abVal" type="number" value="100" />
+          </div>
+          <div class="col hidden" id="abAttrBox">
+            <label>Новая стихия</label>
+            <select id="abTargetAttr">
+              <option value="Pyrus">Pyrus</option>
+              <option value="Aquos">Aquos</option>
+              <option value="Ventus">Ventus</option>
+              <option value="Subterra">Subterra</option>
+              <option value="Haos">Haos</option>
+              <option value="Darkus">Darkus</option>
+            </select>
+          </div>
+        </div>
+        <label>Описание (опционально)</label>
+        <input id="abDesc" placeholder="Коротко что делает карта" />
+        <label>Фото карты</label>
+        <input id="abFile" type="file" accept="image/*" />
+        <button class="primary" onclick="addAbilityCard()">Сохранить способность</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top:0">Добавить карту киза</div>
+        <label>Владелец</label>
+        <select id="kizOwner"></select>
+        <label>Название киза</label>
+        <input id="kizName" placeholder="Например: Зелёный киз / Красный киз / Синий киз" />
+        <div class="row">
+          <div class="col">
+            <label>Цвет киза</label>
+            <select id="kizColor">
+              <option value="Green">Зелёный (Green)</option>
+              <option value="Red">Красный (Red)</option>
+              <option value="Blue">Синий (Blue)</option>
+            </select>
+          </div>
+          <div class="col">
+            <label>Бонус G</label>
+            <input id="kizG" type="number" value="100" />
+          </div>
+        </div>
+        <label>Описание / эффект (опционально)</label>
+        <input id="kizDesc" placeholder="Например: +100G к силе" />
+        <label>Фото карты киза</label>
+        <input id="kizFile" type="file" accept="image/*" />
+        <button class="primary" onclick="addKizCard()">Сохранить карту киза</button>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button id="nav-arena" class="active" onclick="switchTab('arena')">Арена</button>
+    <button id="nav-collection" onclick="switchTab('collection')">Коллекция</button>
+    <button id="nav-add" onclick="switchTab('add')">Добавить</button>
+  </nav>
+
+  <script>
+    const SUPABASE_URL = "https://sxtnlhdcmetclgtqmqoc.supabase.co";
+    const SUPABASE_KEY = "Sb_publishable_14i1Z4YvAl8FLrVVlaSfXA_ZfqUIwoy";
+    const BUCKET_NAME = "bakugan-media";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.expand();
+    }
+
+    const emptyDeck = () => ({ bakugans: [], gates: [], abilities: [], kiz: [] });
+
+    let state = {
+      players: [],
+      bakugans: [],
+      gates: [],
+      abilities: [],
+      kizCards: [],
+      matches: [],
+      deck1: emptyDeck(),
+      deck2: emptyDeck(),
+      score1: 0,
+      score2: 0
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    function switchTab(tab) {
+      ["arena", "collection", "add"].forEach(id => {
+        document.getElementById("tab-" + id).classList.toggle("hidden", id !== tab);
+        document.getElementById("nav-" + id).classList.toggle("active", id === tab);
+      });
+      if (tab === "collection") renderCollection();
+    }
+
+    function toggleAbilityFields() {
+      const type = document.getElementById("abType").value;
+      const isAttr = type === "change_attribute";
+      const noVal = type === "cancel_gate" || type === "double_gate";
+      document.getElementById("abAttrBox").classList.toggle("hidden", !isAttr);
+      document.getElementById("abValBox").classList.toggle("hidden", isAttr || noVal);
+    }
+
+    async function uploadImage(fileInputId, folder) {
+      const input = document.getElementById(fileInputId);
+      if (!input || !input.files || !input.files[0]) return null;
+      const file = input.files[0];
+      const ext = file.name.split(".").pop() || "jpg";
+      const filePath = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const { error } = await sb.storage.from(BUCKET_NAME).upload(filePath, file);
+      if (error) {
+        console.error(error);
+        showToast("Ошибка загрузки фото: " + error.message);
+        return null;
+      }
+      const { data } = sb.storage.from(BUCKET_NAME).getPublicUrl(filePath);
+      return data.publicUrl;
+    }
+
+    async function loadAllData() {
+      try {
+        const [pRes, bRes, gRes, aRes, kRes, mRes] = await Promise.all([
+          sb.from("players").select("*").order("created_at", { ascending: true }),
+          sb.from("bakugans").select("*").order("created_at", { ascending: false }),
+          sb.from("gate_cards").select("*").order("created_at", { ascending: false }),
+          sb.from("ability_cards").select("*").order("created_at", { ascending: false }),
+          sb.from("kiz_cards").select("*").order("created_at", { ascending: false }),
+          sb.from("matches").select("*").order("created_at", { ascending: false }).limit(10)
+        ]);
+
+        if (pRes.error) throw pRes.error;
+
+        state.players = pRes.data || [];
+        state.bakugans = bRes.data || [];
+        state.gates = gRes.data || [];
+        state.abilities = aRes.data || [];
+        state.kizCards = (kRes && !kRes.error && kRes.data) ? kRes.data : [];
+        state.matches = mRes.data || [];
+
+        document.getElementById("dbStatus").textContent = "База онлайн";
+        populatePlayerSelects();
+        renderCollection();
+        renderMatchesHistory();
+      } catch (err) {
+        console.error(err);
+        document.getElementById("dbStatus").textContent = "Ошибка базы";
+        showToast("Проверь ключи или SQL в Supabase");
+      }
+    }
+
+    function populatePlayerSelects() {
+      const p1 = document.getElementById("p1Select");
+      const p2 = document.getElementById("p2Select");
+      const filterOwner = document.getElementById("filterOwner");
+      const owners = ["bakOwner", "gateOwner", "abOwner", "kizOwner"];
+
+      const prevP1 = p1.value;
+      const prevP2 = p2.value;
+
+      const optionsHtml = `<option value="">-- Выбери игрока --</option>` +
+        state.players.map(p => `<option value="${p.id}">${p.name} (${p.wins}W / ${p.losses}L)</option>`).join("");
+
+      p1.innerHTML = optionsHtml;
+      p2.innerHTML = optionsHtml;
+      if (prevP1) p1.value = prevP1;
+      if (prevP2) p2.value = prevP2;
+
+      filterOwner.innerHTML = `<option value="all">Все игроки</option>` +
+        state.players.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+
+      owners.forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = state.players.length
+          ? state.players.map(p => `<option value="${p.id}">${p.name}</option>`).join("")
+          : `<option value="">Сначала добавь игрока</option>`;
+      });
+
+      renderDeckSelectors();
+    }
+
+    function resetDecksAndRender() {
+      state.deck1 = emptyDeck();
+      state.deck2 = emptyDeck();
+      document.getElementById("matchArena").classList.add("hidden");
+      renderDeckSelectors();
+    }
+
+    function playerName(id) {
+      const p = state.players.find(x => x.id === id);
+      return p ? p.name : "Неизвестно";
+    }
+
+    function toggleDeckItem(playerNum, group, id, limit) {
+      const deck = playerNum === 1 ? state.deck1 : state.deck2;
+      const arr = deck[group];
+      const idx = arr.indexOf(id);
+      if (idx >= 0) {
+        arr.splice(idx, 1);
+      } else {
+        if (group === "kiz") {
+          const item = state.kizCards.find(k => k.id === id);
+          if (item && item.color) {
+            const sameColor = arr.some(existingId => {
+              const ex = state.kizCards.find(k => k.id === existingId);
+              return ex && ex.color === item.color;
+            });
+            if (sameColor) {
+              showToast(`Киза цвета ${item.color} уже выбран в колоде`);
+              return;
+            }
+          }
+        }
+        if (arr.length >= limit) {
+          showToast(`Можно выбрать не больше ${limit}`);
+          return;
+        }
+        arr.push(id);
+      }
+      renderDeckSelectors();
+    }
+
+    function renderDeckSelectors() {
+      const p1Id = document.getElementById("p1Select").value;
+      const p2Id = document.getElementById("p2Select").value;
+      const box = document.getElementById("deckSelectors");
+      if (!p1Id || !p2Id || p1Id === p2Id) {
+        box.classList.add("hidden");
+        return;
+      }
+      box.classList.remove("hidden");
+
+      const buildBox = (pNum, ownerId, deck) => {
+        const baks = state.bakugans.filter(x => x.owner_id === ownerId);
+        const gates = state.gates.filter(x => x.owner_id === ownerId);
+        const abs = state.abilities.filter(x => x.owner_id === ownerId);
+        const kizList = state.kizCards.filter(x => x.owner_id === ownerId);
+
+        const chips = (list, group, limit, labelFn) => !list.length
+          ? `<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Нет в коллекции этого игрока</div>`
+          : `<div class="row" style="flex-wrap:wrap;margin-bottom:8px">` +
+              list.map(item => {
+                const active = deck[group].includes(item.id);
+                return `<button type="button" class="small ${active ? "" : "secondary"}" style="${active ? "background:var(--ok)" : ""}" onclick="toggleDeckItem(${pNum}, '${group}', '${item.id}', ${limit})">${labelFn(item)}</button>`;
+              }).join("") +
+            `</div>`;
+
+        return `
+          <div style="font-weight:700;margin-bottom:6px">${playerName(ownerId)}</div>
+          <div style="font-size:12px;color:var(--muted)">Бакуганы (${deck.bakugans.length}/3):</div>
+          ${chips(baks, "bakugans", 3, x => `${x.name} [${x.attribute} ${x.base_g}G]`)}
+          <div style="font-size:12px;color:var(--muted)">Карты ворот (${deck.gates.length}/3):</div>
+          ${chips(gates, "gates", 3, x => x.name)}
+          <div style="font-size:12px;color:var(--muted)">Способности (${deck.abilities.length}/9):</div>
+          ${chips(abs, "abilities", 9, x => x.name)}
+          <div style="font-size:12px;color:var(--muted)">Кизы — зелёный, красный, синий (${deck.kiz.length}/3):</div>
+          ${chips(kizList, "kiz", 3, x => `${x.name} (${x.color}${x.g_bonus ? ` +${x.g_bonus}G` : ""})`)}
+        `;
+      };
+
+      document.getElementById("p1DeckBox").innerHTML = buildBox(1, p1Id, state.deck1);
+      document.getElementById("p2DeckBox").innerHTML = buildBox(2, p2Id, state.deck2);
+    }
+
+    function startMatch() {
+      if (!state.deck1.bakugans.length || !state.deck2.bakugans.length) {
+        showToast("Выберите хотя бы по 1 бакугану каждому");
+        return;
+      }
+      state.score1 = 0;
+      state.score2 = 0;
+      document.getElementById("r1Title").textContent = playerName(document.getElementById("p1Select").value);
+      document.getElementById("r2Title").textContent = playerName(document.getElementById("p2Select").value);
+      updateScoreLabels();
+
+      const allGates = [...state.deck1.gates, ...state.deck2.gates]
+        .map(id => state.gates.find(g => g.id === id))
+        .filter(Boolean);
+
+      const gateSel = document.getElementById("roundGateSelect");
+      gateSel.innerHTML = `<option value="">-- Без карты ворот --</option>` +
+        allGates.map(g => `<option value="${g.id}">${g.name} (${playerName(g.owner_id)})</option>`).join("");
+
+      const b1 = state.deck1.bakugans.map(id => state.bakugans.find(b => b.id === id)).filter(Boolean);
+      const b2 = state.deck2.bakugans.map(id => state.bakugans.find(b => b.id === id)).filter(Boolean);
+      const a1 = state.deck1.abilities.map(id => state.abilities.find(a => a.id === id)).filter(Boolean);
+      const a2 = state.deck2.abilities.map(id => state.abilities.find(a => a.id === id)).filter(Boolean);
+      const k1 = state.deck1.kiz.map(id => state.kizCards.find(k => k.id === id)).filter(Boolean);
+      const k2 = state.deck2.kiz.map(id => state.kizCards.find(k => k.id === id)).filter(Boolean);
+
+      document.getElementById("r1BakuganSelect").innerHTML = b1.map(b => `<option value="${b.id}">${b.name} (${b.attribute}, ${b.base_g}G)</option>`).join("");
+      document.getElementById("r2BakuganSelect").innerHTML = b2.map(b => `<option value="${b.id}">${b.name} (${b.attribute}, ${b.base_g}G)</option>`).join("");
+
+      const abOpts = list => `<option value="">-- Без способности --</option>` +
+        list.map(a => `<option value="${a.id}">${a.name} (${a.effect_type} ${a.effect_value || ""})</option>`).join("");
+
+      const kizOpts = list => `<option value="">-- Без киза --</option>` +
+        list.map(k => `<option value="${k.id}">${k.name} [${k.color}] ${k.g_bonus ? `+${k.g_bonus}G` : ""}</option>`).join("");
+
+      document.getElementById("r1AbilitySelect").innerHTML = abOpts(a1);
+      document.getElementById("r2AbilitySelect").innerHTML = abOpts(a2);
+      document.getElementById("r1KizSelect").innerHTML = kizOpts(k1);
+      document.getElementById("r2KizSelect").innerHTML = kizOpts(k2);
+
+      document.getElementById("matchArena").classList.remove("hidden");
+      recalcBattle();
+    }
+
+    function getGateBonusForAttr(gate, attr) {
+      if (!gate || !attr) return 0;
+      const map = {
+        Pyrus: gate.pyrus_g,
+        Aquos: gate.aquos_g,
+        Ventus: gate.ventus_g,
+        Subterra: gate.subterra_g,
+        Haos: gate.haos_g,
+        Darkus: gate.darkus_g
+      };
+      return Number(map[attr] || 0);
+    }
+
+    function recalcBattle() {
+      const b1 = state.bakugans.find(x => x.id === document.getElementById("r1BakuganSelect").value);
+      const b2 = state.bakugans.find(x => x.id === document.getElementById("r2BakuganSelect").value);
+      const gate = state.gates.find(x => x.id === document.getElementById("roundGateSelect").value);
+      const ab1 = state.abilities.find(x => x.id === document.getElementById("r1AbilitySelect").value);
+      const ab2 = state.abilities.find(x => x.id === document.getElementById("r2AbilitySelect").value);
+      const k1 = state.kizCards.find(x => x.id === document.getElementById("r1KizSelect").value);
+      const k2 = state.kizCards.find(x => x.id === document.getElementById("r2KizSelect").value);
+
+      if (!b1 || !b2) return;
+
+      let attr1 = b1.attribute;
+      let attr2 = b2.attribute;
+      let g1 = Number(b1.base_g || 0);
+      let g2 = Number(b2.base_g || 0);
+
+      if (ab1 && ab1.effect_type === "change_attribute" && ab1.target_attribute) attr1 = ab1.target_attribute;
+      if (ab2 && ab2.effect_type === "change_attribute" && ab2.target_attribute) attr2 = ab2.target_attribute;
+
+      let gateMult1 = 1;
+      let gateMult2 = 1;
+      if (ab1 && ab1.effect_type === "cancel_gate") gateMult1 = 0;
+      if (ab2 && ab2.effect_type === "cancel_gate") gateMult2 = 0;
+      if (ab1 && ab1.effect_type === "double_gate") gateMult1 = 2;
+      if (ab2 && ab2.effect_type === "double_gate") gateMult2 = 2;
+
+      const bonus1 = getGateBonusForAttr(gate, attr1) * gateMult1;
+      const bonus2 = getGateBonusForAttr(gate, attr2) * gateMult2;
+
+      g1 += bonus1;
+      g2 += bonus2;
+
+      const notes = [];
+      if (gate) notes.push(`Ворота "${gate.name}": +${bonus1}G (${attr1}) / +${bonus2}G (${attr2})`);
+
+      if (ab1) {
+        if (ab1.effect_type === "self_plus") { g1 += Number(ab1.effect_value || 0); notes.push(`${b1.name}: +${ab1.effect_value}G`); }
+        if (ab1.effect_type === "enemy_minus") { g2 -= Number(ab1.effect_value || 0); notes.push(`${ab1.name}: -${ab1.effect_value}G врагу`); }
+        if (ab1.effect_type === "change_attribute") notes.push(`${b1.name} сменил стихию на ${attr1}`);
+      }
+      if (ab2) {
+        if (ab2.effect_type === "self_plus") { g2 += Number(ab2.effect_value || 0); notes.push(`${b2.name}: +${ab2.effect_value}G`); }
+        if (ab2.effect_type === "enemy_minus") { g1 -= Number(ab2.effect_value || 0); notes.push(`${ab2.name}: -${ab2.effect_value}G врагу`); }
+        if (ab2.effect_type === "change_attribute") notes.push(`${b2.name} сменил стихию на ${attr2}`);
+      }
+
+      if (k1) {
+        const kb1 = Number(k1.g_bonus || 0);
+        g1 += kb1;
+        notes.push(`Киз 1 (${k1.color}) "${k1.name}": +${kb1}G`);
+      }
+      if (k2) {
+        const kb2 = Number(k2.g_bonus || 0);
+        g2 += kb2;
+        notes.push(`Киз 2 (${k2.color}) "${k2.name}": +${kb2}G`);
+      }
+
+      document.getElementById("r1TotalG").textContent = g1;
+      document.getElementById("r2TotalG").textContent = g2;
+      document.getElementById("roundPreview").innerHTML = notes.length ? notes.join("<br>") : "Бой без активных модификаторов";
+      return { g1, g2 };
+    }
+
+    function updateScoreLabels() {
+      const p1Name = playerName(document.getElementById("p1Select").value);
+      const p2Name = playerName(document.getElementById("p2Select").value);
+      document.getElementById("p1ScoreLabel").textContent = `${p1Name}: ${state.score1}`;
+      document.getElementById("p2ScoreLabel").textContent = `${p2Name}: ${state.score2}`;
+    }
+
+    async function resolveRound() {
+      const { g1, g2 } = recalcBattle();
+      if (g1 > g2) {
+        state.score1++;
+        showToast("Раунд за Бойцом 1!");
+      } else if (g2 > g1) {
+        state.score2++;
+        showToast("Раунд за Бойцом 2!");
+      } else {
+        showToast("Ничья в раунде — карта ворот остаётся на поле");
+      }
+      updateScoreLabels();
+
+      if (state.score1 >= 3 || state.score2 >= 3) {
+        const p1Id = document.getElementById("p1Select").value;
+        const p2Id = document.getElementById("p2Select").value;
+        const winnerId = state.score1 >= 3 ? p1Id : p2Id;
+        const loserId = winnerId === p1Id ? p2Id : p1Id;
+
+        await sb.from("matches").insert({
+          player1_id: p1Id,
+          player2_id: p2Id,
+          player1_gates_won: state.score1,
+          player2_gates_won: state.score2,
+          winner_id: winnerId
+        });
+
+        const winP = state.players.find(p => p.id === winnerId);
+        const loseP = state.players.find(p => p.id === loserId);
+        if (winP) await sb.from("players").update({ wins: (winP.wins || 0) + 1 }).eq("id", winP.id);
+        if (loseP) await sb.from("players").update({ losses: (loseP.losses || 0) + 1 }).eq("id", loseP.id);
+
+        showToast(`Матч завершён! Победил ${playerName(winnerId)}`);
+        document.getElementById("matchArena").classList.add("hidden");
+        await loadAllData();
+      }
+    }
+
+    function renderCollection() {
+      const ownerFilter = document.getElementById("filterOwner").value;
+      const attrFilter = document.getElementById("filterAttr").value;
+
+      const baks = state.bakugans.filter(b =>
+        (ownerFilter === "all" || b.owner_id === ownerFilter) &&
+        (attrFilter === "all" || b.attribute === attrFilter)
+      );
+
+      document.getElementById("colBakugans").innerHTML = baks.length ? baks.map(b => `
+        <div class="item-card">
+          ${b.image_url ? `<img src="${b.image_url}" alt="${b.name}" />` : `<div class="placeholder-img">Без фото</div>`}
+          <div style="font-weight:700">${b.name}</div>
+          <div><span class="badge attr-${b.attribute}">${b.attribute}</span> <span class="badge">${b.base_g}G</span></div>
+          <div style="font-size:11px;color:var(--muted)">Владелец: ${playerName(b.owner_id)}</div>
+        </div>
+      `).join("") : `<div style="color:var(--muted);font-size:13px">Пока пусто</div>`;
+
+      const gates = state.gates.filter(g => ownerFilter === "all" || g.owner_id === ownerFilter);
+      document.getElementById("colGates").innerHTML = gates.length ? gates.map(g => `
+        <div class="item-card">
+          ${g.image_url ? `<img src="${g.image_url}" alt="${g.name}" />` : `<div class="placeholder-img">Карта ворот</div>`}
+          <div style="font-weight:700">${g.name}</div>
+          <div style="font-size:11px;color:var(--muted)">P:${g.pyrus_g} A:${g.aquos_g} V:${g.ventus_g} S:${g.subterra_g} H:${g.haos_g} D:${g.darkus_g}</div>
+          <div style="font-size:11px;color:var(--muted)">Владелец: ${playerName(g.owner_id)}</div>
+        </div>
+      `).join("") : `<div style="color:var(--muted);font-size:13px">Пока пусто</div>`;
+
+      const abs = state.abilities.filter(a => ownerFilter === "all" || a.owner_id === ownerFilter);
+      document.getElementById("colAbilities").innerHTML = abs.length ? abs.map(a => `
+        <div class="item-card">
+          ${a.image_url ? `<img src="${a.image_url}" alt="${a.name}" />` : `<div class="placeholder-img">Способность</div>`}
+          <div style="font-weight:700">${a.name}</div>
+          <div><span class="badge">${a.effect_type}</span> ${a.effect_value ? `<span class="badge">${a.effect_value}</span>` : ""} ${a.target_attribute ? `<span class="badge">${a.target_attribute}</span>` : ""}</div>
+          <div style="font-size:11px;color:var(--muted)">Владелец: ${playerName(a.owner_id)}</div>
+        </div>
+      `).join("") : `<div style="color:var(--muted);font-size:13px">Пока пусто</div>`;
+
+      const kizList = state.kizCards.filter(k => ownerFilter === "all" || k.owner_id === ownerFilter);
+      document.getElementById("colKiz").innerHTML = kizList.length ? kizList.map(k => `
+        <div class="item-card kiz-${k.color || ""}">
+          ${k.image_url ? `<img src="${k.image_url}" alt="${k.name}" />` : `<div class="placeholder-img">Карта киза</div>`}
+          <div style="font-weight:700">${k.name}</div>
+          <div><span class="badge kiz-${k.color || ""}">${k.color}</span> <span class="badge">+${k.g_bonus || 0}G</span></div>
+          ${k.description ? `<div style="font-size:11px;color:var(--muted)">${k.description}</div>` : ""}
+          <div style="font-size:11px;color:var(--muted)">Владелец: ${playerName(k.owner_id)}</div>
+        </div>
+      `).join("") : `<div style="color:var(--muted);font-size:13px">Пока пусто</div>`;
+    }
+
+    function renderMatchesHistory() {
+      const box = document.getElementById("matchesHistory");
+      if (!state.matches.length) {
+        box.textContent = "Матчей пока не было.";
+        return;
+      }
+      box.innerHTML = state.matches.map(m =>
+        `${playerName(m.player1_id)} (${m.player1_gates_won}) vs ${playerName(m.player2_id)} (${m.player2_gates_won}) — победа: <b>${playerName(m.winner_id)}</b>`
+      ).join("<br>");
+    }
+
+    async function addPlayer() {
+      const name = document.getElementById("newPlayerName").value.trim();
+      if (!name) return showToast("Введи имя игрока");
+      const { error } = await sb.from("players").insert({ name });
+      if (error) return showToast("Ошибка: " + error.message);
+      document.getElementById("newPlayerName").value = "";
+      showToast("Игрок добавлен!");
+      await loadAllData();
+    }
+
+    async function addBakugan() {
+      const owner_id = document.getElementById("bakOwner").value || null;
+      const name = document.getElementById("bakName").value.trim();
+      const attribute = document.getElementById("bakAttr").value;
+      const base_g = Number(document.getElementById("bakG").value || 0);
+      if (!name || base_g <= 0) return showToast("Укажи название и G-силу");
+      const image_url = await uploadImage("bakFile", "bakugans");
+      const { error } = await sb.from("bakugans").insert({ owner_id, name, attribute, base_g, image_url });
+      if (error) return showToast("Ошибка: " + error.message);
+      document.getElementById("bakName").value = "";
+      document.getElementById("bakFile").value = "";
+      showToast("Бакуган сохранён!");
+      await loadAllData();
+    }
+
+    async function addGateCard() {
+      const owner_id = document.getElementById("gateOwner").value || null;
+      const name = document.getElementById("gateName").value.trim();
+      if (!name) return showToast("Укажи название карты ворот");
+      const image_url = await uploadImage("gateFile", "gates");
+      const { error } = await sb.from("gate_cards").insert({
+        owner_id,
+        name,
+        pyrus_g: Number(document.getElementById("g_pyrus").value || 0),
+        aquos_g: Number(document.getElementById("g_aquos").value || 0),
+        ventus_g: Number(document.getElementById("g_ventus").value || 0),
+        subterra_g: Number(document.getElementById("g_subterra").value || 0),
+        haos_g: Number(document.getElementById("g_haos").value || 0),
+        darkus_g: Number(document.getElementById("g_darkus").value || 0),
+        image_url
+      });
+      if (error) return showToast("Ошибка: " + error.message);
+      document.getElementById("gateName").value = "";
+      document.getElementById("gateFile").value = "";
+      showToast("Карта ворот сохранена!");
+      await loadAllData();
+    }
+
+    async function addAbilityCard() {
+      const owner_id = document.getElementById("abOwner").value || null;
+      const name = document.getElementById("abName").value.trim();
+      const effect_type = document.getElementById("abType").value;
+      const effect_value = Number(document.getElementById("abVal").value || 0);
+      const target_attribute = effect_type === "change_attribute" ? document.getElementById("abTargetAttr").value : null;
+      const description = document.getElementById("abDesc").value.trim() || null;
+      if (!name) return showToast("Укажи название способности");
+      const image_url = await uploadImage("abFile", "abilities");
+      const { error } = await sb.from("ability_cards").insert({
+        owner_id, name, effect_type, effect_value, target_attribute, description, image_url
+      });
+      if (error) return showToast("Ошибка: " + error.message);
+      document.getElementById("abName").value = "";
+      document.getElementById("abDesc").value = "";
+      document.getElementById("abFile").value = "";
+      showToast("Способность сохранена!");
+      await loadAllData();
+    }
+
+    async function addKizCard() {
+      const owner_id = document.getElementById("kizOwner").value || null;
+      const name = document.getElementById("kizName").value.trim();
+      const color = document.getElementById("kizColor").value;
+      const g_bonus = Number(document.getElementById("kizG").value || 0);
+      const description = document.getElementById("kizDesc").value.trim() || null;
+      if (!name) return showToast("Укажи название карты киза");
+      const image_url = await uploadImage("kizFile", "kiz");
+      const { error } = await sb.from("kiz_cards").insert({
+        owner_id, name, color, g_bonus, description, image_url
+      });
+      if (error) return showToast("Ошибка: " + error.message);
+      document.getElementById("kizName").value = "";
+      document.getElementById("kizDesc").value = "";
+      document.getElementById("kizFile").value = "";
+      showToast("Карта киза сохранена!");
+      await loadAllData();
+    }
+
+    loadAllData();
+  </script>
+</body>
+</html>
